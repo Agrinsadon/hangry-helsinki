@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hangry Helsinki</title>
+<meta name="claude:search" content="A playable top down arcade browser game set in a stylized Helsinki with selectable Easy, Normal and Hard difficulty. You steer a food delivery scooter with your mouse or finger, grab orders before they go cold, dodge moving trams and dive bombing seagulls, and chain combos for a high score while the city's patience drains. A funny fast arcade game about couriers.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <h1>Hangry Helsinki 🛵</h1>
+    <span class="tag">Steer with your mouse or finger. Grab the food, beat the cold, dodge the trams.</span>
+  </div>
+
+  <div class="stagewrap">
+    <canvas id="cv" width="900" height="600"></canvas>
+
+    <!-- live heads up display -->
+    <div class="hud">
+      <div class="hudrow">
+        <div class="score" id="score">0 <small>pts</small></div>
+        <div class="combo" id="combo">COMBO ×2</div>
+        <div class="pat">
+          <div class="l">CITY PATIENCE</div>
+          <div class="t"><div class="f" id="patf"></div></div>
+        </div>
+      </div>
+      <div class="bottomrow">
+        <div class="carry" id="carry"></div>
+        <div class="powers" id="powers"></div>
+      </div>
+    </div>
+
+    <button class="sound" id="soundBtn">🔊 sound</button>
+
+    <!-- start screen -->
+    <div class="over" id="startOver">
+      <h2>Hangry Helsinki 🛵</h2>
+      <p>You are the courier. Grab glowing orders, deliver them before the heat bar runs out, dodge trams and seagulls, and keep the city happy. The scooter follows your cursor.</p>
+      <div class="diffs">
+        <button data-diff="easy">😌 Easy</button>
+        <button data-diff="normal" class="primary">🙂 Normal</button>
+        <button data-diff="hard">🥵 Hard</button>
+      </div>
+      <div class="hint">Easy is forgiving. Hard has three trams, hungry seagulls and snow.</div>
+    </div>
+
+    <!-- game over screen -->
+    <div class="over hide" id="endOver">
+      <h2>Shift over 🫠</h2>
+      <div class="big" id="endScore">0</div>
+      <p id="endMsg"></p>
+      <!-- high score: main.js sends the form and fills in the list -->
+      <form class="scoreform" id="scoreForm">
+        <input id="nameInput" maxlength="20" placeholder="Your name" aria-label="Your name" autocomplete="nickname">
+        <button id="saveBtn">Save score</button>
+      </form>
+      <div class="status" id="scoreStatus" role="status"></div>
+      <ol class="top" id="topList"></ol>
+      <div class="diffs">
+        <button data-diff="easy">😌 Easy</button>
+        <button data-diff="normal" class="primary">🙂 Normal</button>
+        <button data-diff="hard">🥵 Hard</button>
+      </div>
+    </div>
+  </div>
+
+  <p class="foot">Built as a fun two second demo. Underneath it is a real time game loop, input handling, collision and state. Open the <code>src</code> folder to see how it works.</p>
+</div>
+
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
