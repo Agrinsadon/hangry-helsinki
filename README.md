@@ -169,12 +169,11 @@ Vercel what to install and where the API is.
 2. **Create the project:** on [vercel.com](https://vercel.com) choose *Add New → Project*,
    import the repository, and press *Deploy*. Leave the settings as they are.
 3. **Add the database:** in the project open the *Storage* tab, choose *Create Database*,
-   pick **Neon**, and connect it to the project. This gives the API its `DATABASE_URL`
+   pick **Neon**, and connect it to the project. This gives the API the database address
    automatically, so you never copy a password anywhere.
-4. **Create the table:** on the same page, *Open in Neon*, go to the *SQL Editor*,
-   paste everything from [backend/schema.sql](backend/schema.sql) and run it.
-5. **Redeploy:** in *Deployments*, open the menu of the latest one and choose *Redeploy*,
-   so the API sees the new database.
+4. **Redeploy:** in *Deployments*, open the menu of the latest one and choose *Redeploy*,
+   so the API sees the new database. The API creates the scores table by itself the
+   first time it connects.
 
 Open your `.vercel.app` link, play a shift and save a score. It should show up in the
 🏆 Scoreboard, for everybody.

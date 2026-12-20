@@ -175,10 +175,9 @@ def database(monkeypatch):
     assert database_name != "hangry_helsinki", "refusing to empty your real database"
 
     monkeypatch.setattr(main, "DATABASE_URL", TEST_DATABASE_URL)
-    schema = (BACKEND_FOLDER / "schema.sql").read_text(encoding="utf-8")
+    monkeypatch.setattr(main, "table_is_ready", False)   # let the server check the table again
     with psycopg.connect(TEST_DATABASE_URL) as db:
-        db.execute(schema)
-        db.execute("TRUNCATE scores")
+        db.execute("DROP TABLE IF EXISTS scores")       # start with an empty database
 
 
 def save(name, score, difficulty="hard"):
@@ -191,6 +190,15 @@ def top_ten(difficulty="hard"):
     response = client.get(f"/scores/top?difficulty={difficulty}")
     assert response.status_code == 200
     return [(row["name"], row["score"]) for row in response.json()]
+
+
+@needs_database
+def test_the_table_is_created_automatically(database):
+    # The database fixture starts with no table at all, like a new Neon database
+    assert top_ten() == []
+    saved = save("First ever", 100)
+    assert saved["name"] == "First ever"
+    assert main.table_is_ready
 
 
 @needs_database

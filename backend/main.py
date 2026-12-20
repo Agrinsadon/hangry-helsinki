@@ -113,13 +113,35 @@ class ScoreOut(BaseModel):
 
 
 # ---- Database ----------------------------------------------------------------
+SCHEMA_FILE = Path(__file__).resolve().parent / "schema.sql"
+table_is_ready = False   # becomes True once we have made sure the scores table exists
+
+
 def connect():
     """Open a connection to the database.
     Used with 'with', it saves the changes (commits) and closes by itself at the end.
     dict_row gives each row as a dictionary, like {"name": "Agrin", "score": 4600, ...}.
     prepare_threshold=None turns off "prepared statements". Online, Neon's connection
     pooler sits between us and the database, and it works best without them."""
-    return psycopg.connect(DATABASE_URL, row_factory=dict_row, connect_timeout=5, prepare_threshold=None)
+    db = psycopg.connect(DATABASE_URL, row_factory=dict_row, connect_timeout=5, prepare_threshold=None)
+    create_table_if_missing(db)
+    return db
+
+
+def create_table_if_missing(db):
+    """The first time we connect, run schema.sql, so the scores table exists.
+    It only creates what is missing, so this is safe on a database that already has
+    the table. After that, table_is_ready is True and we skip this."""
+    global table_is_ready   # 'global': change the variable above, not make a new one
+    if table_is_ready:
+        return
+
+    # schema.sql has several SQL commands, separated by ';'. Run them one at a time.
+    for command in SCHEMA_FILE.read_text(encoding="utf-8").split(";"):
+        if command.strip():
+            db.execute(command)
+    db.commit()   # save it now, even if the request after this fails
+    table_is_ready = True
 
 
 app = FastAPI(title="Hangry Helsinki scores")

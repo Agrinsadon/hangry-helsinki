@@ -100,8 +100,9 @@ If you invent a new difficulty in `src/config.js`, add its key to `Difficulty` a
 
 ## Online (Vercel)
 
-On Vercel the same `main.py` runs as the API, and Vercel's Neon database sets
-`DATABASE_URL` for it. `pyproject.toml` in the project folder tells Vercel which
+On Vercel the same `main.py` runs as the API, and Vercel's Neon database gives it
+the address (`DATABASE_URL`, `POSTGRES_URL`, or with a prefix like `WOLT_POSTGRES_URL`).
+The first time it connects, it runs `schema.sql`, so the table is created by itself. `pyproject.toml` in the project folder tells Vercel which
 packages to install (keep it the same as `requirements.txt`, a test checks this)
 and that the app is `backend.main:app`. The steps are in the main README under
 "Put it online".
@@ -119,7 +120,8 @@ export DATABASE_URL="postgresql://USER:PASSWORD@HOST:5432/hangry_helsinki"
 
 - **503 "Database not available"**: Postgres is not running, the database does
   not exist, or the login is wrong. The exact reason is in the API terminal.
-- **500 and `relation "scores" does not exist`** in the terminal: run the
-  `psql` command from step 1.
+- **500 and `relation "scores" does not exist`** in the terminal: the API creates
+  the table by itself, but only if its database login may create tables. Otherwise
+  run the `psql` command from step 1.
 - **`address already in use`**: something else uses port 8001. Pick another
   number after `--port`.
