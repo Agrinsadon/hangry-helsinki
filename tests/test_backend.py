@@ -90,6 +90,30 @@ def test_vercel_installs_the_same_packages():
     assert settings["tool"]["vercel"]["entrypoint"] == "backend.main:app"
 
 
+# ---- Finding the database address ----------------------------------------------
+
+def test_find_database_url(monkeypatch):
+    # Start with none of the names set
+    for name in list(os.environ):
+        if name in ("DATABASE_URL", "POSTGRES_URL") or name.endswith("_POSTGRES_URL"):
+            monkeypatch.delenv(name)
+    assert main.find_database_url() == "postgresql://localhost/hangry_helsinki", "local default"
+
+    monkeypatch.setenv("WOLT_POSTGRES_URL", "postgresql://with-prefix")
+    assert main.find_database_url() == "postgresql://with-prefix", "a prefix from Vercel"
+
+    monkeypatch.setenv("POSTGRES_URL", "postgresql://postgres-url")
+    assert main.find_database_url() == "postgresql://postgres-url", "the plain name wins"
+
+    monkeypatch.setenv("DATABASE_URL", "postgresql://database-url")
+    assert main.find_database_url() == "postgresql://database-url", "DATABASE_URL wins over all"
+
+    monkeypatch.setenv("WOLT_POSTGRES_URL_NON_POOLING", "postgresql://not-this-one")
+    monkeypatch.delenv("DATABASE_URL")
+    monkeypatch.delenv("POSTGRES_URL")
+    assert main.find_database_url() == "postgresql://with-prefix", "not the NON_POOLING one"
+
+
 # ---- Bad requests get a 422, before the database is used ----------------------
 
 @pytest.mark.parametrize("bad_part", [
