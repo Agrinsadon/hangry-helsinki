@@ -6,7 +6,7 @@ A fast little arcade game about being a food courier in Helsinki. Pick up orders
 deliver them before the food goes cold, dodge trams and seagulls, and keep the
 city patient. Or lean back and watch an AI courier that plans its own routes.
 
-<!-- After deploying, put your link here: **[Play it online](https://YOUR-PROJECT.vercel.app)** -->
+**[▶ Play it online: hangry-helsinki.vercel.app](https://hangry-helsinki.vercel.app/)**
 
 ![The AI playing on Hard: two orders in the bag, a route to each drop off, a seagull diving in](docs/screenshot.png)
 

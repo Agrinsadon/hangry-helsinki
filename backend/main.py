@@ -22,9 +22,14 @@ from psycopg.rows import dict_row
 from pydantic import BaseModel, Field, StringConstraints
 
 # ---- Settings ----------------------------------------------------------------
-# The database to use. Online, Vercel sets DATABASE_URL to the Neon database.
-# On your own computer it is not set, so the local default below is used.
-DATABASE_URL = os.environ.get("DATABASE_URL", "postgresql://localhost/hangry_helsinki")
+# The database to use. Online, Vercel's Neon database sets DATABASE_URL
+# (some Vercel setups call it POSTGRES_URL instead, so that works too).
+# On your own computer neither is set, so the local default is used.
+DATABASE_URL = (
+    os.environ.get("DATABASE_URL")
+    or os.environ.get("POSTGRES_URL")
+    or "postgresql://localhost/hangry_helsinki"
+)
 
 TOP_COUNT = 10      # how many scores the top list returns
 NAME_MAX = 20       # the longest allowed name (schema.sql has the same limit)

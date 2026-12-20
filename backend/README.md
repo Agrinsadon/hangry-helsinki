@@ -112,7 +112,7 @@ The default is `postgresql://localhost/hangry_helsinki`, logged in as your own
 user. To use another one, set `DATABASE_URL` before starting the API:
 
 ```bash
-export DATABASE_URL="postgresql://user:password@localhost:5432/hangry_helsinki"
+export DATABASE_URL="postgresql://USER:PASSWORD@HOST:5432/hangry_helsinki"
 ```
 
 ## If something goes wrong
