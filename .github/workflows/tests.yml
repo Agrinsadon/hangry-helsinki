@@ -1,0 +1,51 @@
+# tests.yml
+# GitHub runs this on every push and pull request, on a fresh computer.
+# You see the result as a green tick or a red cross next to each commit.
+#
+# Two jobs, running at the same time:
+#   game     the JavaScript tests (game rules and AI)
+#   backend  the Python tests, with a real empty Postgres database to test against
+
+name: Tests
+
+on: [push, pull_request]
+
+jobs:
+  game:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4          # get the code
+      - uses: actions/setup-node@v4        # install Node
+        with:
+          node-version: 24
+      - name: Game and AI tests
+        run: node --test "tests/*.test.mjs"
+      - name: AI benchmark (only prints a table, never fails)
+        run: node tests/benchmark.mjs 10
+
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      postgres:                            # a throwaway database, only for this run
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: hangry_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/hangry_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install the packages
+        run: pip install -r backend/requirements-dev.txt
+      - name: Backend tests
+        run: python -m pytest tests -v

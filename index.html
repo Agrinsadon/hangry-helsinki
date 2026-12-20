@@ -5,12 +5,15 @@
 <title>Hangry Helsinki</title>
 <meta name="claude:search" content="A playable top down arcade browser game set in a stylized Helsinki with selectable Easy, Normal and Hard difficulty. You steer a food delivery scooter with your mouse or finger, grab orders before they go cold, dodge moving trams and dive bombing seagulls, and chain combos for a high score while the city's patience drains. A funny fast arcade game about couriers.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0c1016">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛵</text></svg>">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <div class="wrap">
   <div class="head">
     <h1>Hangry Helsinki 🛵</h1>
+    <button class="boardbtn" id="boardBtn" aria-label="Scoreboard">🏆 <span>Scoreboard</span></button>
     <span class="tag">Steer with your mouse or finger. Grab the food, beat the cold, dodge the trams.</span>
   </div>
 
@@ -33,17 +36,19 @@
       </div>
     </div>
 
-    <button class="sound" id="soundBtn">🔊 sound</button>
+    <button class="sound" id="soundBtn" aria-label="Sound on or off">🔊 <span>sound</span></button>
+    <button class="sound stop hide" id="stopBtn">← Menu</button>
 
     <!-- start screen -->
     <div class="over" id="startOver">
       <h2>Hangry Helsinki 🛵</h2>
-      <p>You are the courier. Grab glowing orders, deliver them before the heat bar runs out, dodge trams and seagulls, and keep the city happy. The scooter follows your cursor.</p>
+      <p>You are the courier. Grab glowing orders, deliver them before the heat bar runs out, dodge trams and seagulls, and keep the city happy. The scooter follows your cursor or finger. Dash with the space bar or the dash button.</p>
       <div class="diffs">
         <button data-diff="easy">😌 Easy</button>
         <button data-diff="normal" class="primary">🙂 Normal</button>
         <button data-diff="hard">🥵 Hard</button>
       </div>
+      <button class="more" id="watchBtn">🤖 Watch the AI play</button>
       <div class="hint">Easy is forgiving. Hard has three trams, hungry seagulls and snow.</div>
     </div>
 
@@ -64,8 +69,25 @@
         <button data-diff="normal" class="primary">🙂 Normal</button>
         <button data-diff="hard">🥵 Hard</button>
       </div>
+      <button class="more" id="endMenu">← Menu</button>
+    </div>
+
+    <!-- score board, opened from the button at the top. It lies on top of everything: main.js fills in the list -->
+    <div class="over hide" id="boardOver">
+      <h2>Scoreboard 🏆</h2>
+      <div class="diffs">
+        <button data-board="easy">😌 Easy</button>
+        <button data-board="normal">🙂 Normal</button>
+        <button data-board="hard">🥵 Hard</button>
+      </div>
+      <div class="status" id="boardStatus" role="status"></div>
+      <ol class="top" id="boardList"></ol>
+      <button id="boardBack">← Back</button>
     </div>
   </div>
+
+  <!-- only shown on touch screens, where there is no space bar -->
+  <button class="dash hide" id="dashBtn">💨 Dash</button>
 
   <p class="foot">Built as a fun two second demo. Underneath it is a real time game loop, input handling, collision and state. Open the <code>src</code> folder to see how it works.</p>
 </div>

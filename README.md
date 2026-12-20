@@ -1,121 +1,196 @@
 # Hangry Helsinki 🛵
 
-A small, funny, fast arcade game where you are a food courier racing around a
-stylized Helsinki. Grab glowing orders, deliver them before the food goes cold,
-dodge trams and seagulls, and keep the city patient. Pick **Easy, Normal or
-Hard** on the start screen.
+[![Tests](https://github.com/Agrinsadon/hangry-helsinki/actions/workflows/tests.yml/badge.svg)](https://github.com/Agrinsadon/hangry-helsinki/actions/workflows/tests.yml)
 
-It is built to be impressive in two seconds, but the code underneath is clean
-and split into small files so it is easy to read and easy to grow.
+A fast little arcade game about being a food courier in Helsinki. Pick up orders,
+deliver them before the food goes cold, dodge trams and seagulls, and keep the
+city patient. Or lean back and watch an AI courier that plans its own routes.
 
----
+<!-- After deploying, put your link here: **[Play it online](https://YOUR-PROJECT.vercel.app)** -->
 
-## Run it
+![The AI playing on Hard: two orders in the bag, a route to each drop off, a seagull diving in](docs/screenshot.png)
 
-The game uses ES modules, so it needs to be served over http. Opening
-`index.html` straight from the file system will not load the modules.
+**What is inside**
 
-**Easiest way in VS Code**
-1. Install the "Live Server" extension.
-2. Right click `index.html` and choose "Open with Live Server".
-
-**Or from a terminal**
-```bash
-cd hangry-helsinki
-python3 -m http.server 8000
-# then open http://localhost:8000
-```
-
-**High scores (optional).** Saving scores needs the API in `backend/`. See
-`backend/README.md` to start it. Without it the game plays the same, only the top
-ten is missing.
+- **The game:** plain JavaScript on a canvas. No framework and no build step.
+- **The AI:** plans delivery routes and drives around trams. A benchmark shows it
+  scores about 7× more than a simple version.
+- **The backend:** a small FastAPI + Postgres API with a shared top ten, which
+  refuses impossible scores.
+- **Tests:** 26 for the game and the AI, 22 for the backend. GitHub runs them
+  on every push.
 
 ---
 
 ## How to play
 
-- Move the scooter by moving your **mouse or finger**. It drives toward the cursor.
-- Arrow keys or WASD also work.
-- Press **space** to dash the way you are facing. The ring around the scooter shows the cooldown.
-- Drive onto a **restaurant** (🍜🍔🍣) to pick up a waiting order. You can carry three.
-- Drive to the glowing **drop off dot** to deliver. Deliver while the bag is still hot for full points.
-- Chain fast deliveries to build a **combo** multiplier.
-- Grab **power ups** before they disappear. Coffee ☕ makes you faster, the insulated bag 🎒 stops food cooling.
-- Avoid **trams** 🚊. Hitting one spins you out and breaks your combo.
-- Watch for **seagulls** 🐦. They dive in and steal an order.
-- If an order waits too long the customer leaves and **city patience** drops. At zero, the shift ends.
-- After a shift, type your name to save your score and see the **top ten** for that difficulty.
+- Steer with your **mouse or finger**: the scooter drives toward it. Arrow keys or WASD work too.
+- Drive onto a **restaurant** (🍜🍔🍣🥗🌯) to pick up an order. You can carry three.
+- Drive to the glowing **drop off dot** to deliver. Hot food gives full points.
+- Deliver quickly in a row to build a **combo** (up to ×9).
+- **Space** (or the Dash button on a phone) gives a short burst of speed.
+- **Power ups:** coffee ☕ makes you faster, the insulated bag 🎒 keeps food hot.
+- Avoid **trams** 🚊 and **seagulls** 🐦. Trams knock you back, seagulls steal an order.
+- When customers wait too long or get cold food, **city patience** drops. At zero, the shift ends.
+- Afterwards, save your score to the **top ten**. The **🏆 Scoreboard** button shows it at any time.
 
-### Difficulty
-| | Trams | Speed | Cold timer | Seagulls | Snow |
-|-----|-------|-------|-----------|----------|------|
-| Easy | 1 | slow | long | rare | no |
-| Normal | 2 | medium | medium | medium | no |
-| Hard | 3 | fast | short | frequent | yes |
-
-All of these numbers live in `src/config.js`, so you can invent your own
-difficulty by adding another entry.
+| | Trams | Speed | Food cools | Seagulls | Snow |
+|---|---|---|---|---|---|
+| Easy | 1 | slow | slowly | rarely | no |
+| Normal | 2 | medium | medium | sometimes | no |
+| Hard | 3 | fast | fast | often | yes |
 
 ---
 
-## Project structure
+## The AI
+
+Press **Watch the AI play**. The AI follows the same rules as you: every frame it
+only decides where to steer. It answers the same two questions a delivery company
+has, in [src/ai/planner.js](src/ai/planner.js).
+
+**1. Which stops, in which order?** It writes down every sensible plan: deliver what
+is in the bag, or first pick up at one of the restaurants and then deliver. It tries
+every delivery order (the bag holds 3 orders, so that is at most 6). For each plan it
+imagines the drive, works out how hot each order will be on arrival, and scores it:
 
 ```
-hangry-helsinki/
-  index.html      the page, the HUD and the start / game over screens
-  style.css       all the styling
-  README.md       this file
-  src/
-    config.js     every tunable number, the difficulties, the map and the text
-    game.js       all the game logic and state (no drawing, no page code)
-    render.js     draws the game state (only reads it, never changes it)
-    main.js       the glue: canvas, input, sound, HUD and the game loop
-  backend/        high score API (FastAPI and Postgres)
+score = deliveries / seconds the plan takes     (a cold delivery counts less)
 ```
 
-The important idea is the split. `game.js` holds **what is true** about the
-world. `render.js` turns that into pixels. `main.js` connects it to the page and
-runs the loop. Because the logic never touches the page, you can read it on its
-own and even test it without a browser.
+It also skips customers who will give up before it gets there.
+
+**2. How to get there without crashing?** If a tram is coming, it imagines driving
+in 16 directions for 0.7 seconds, drops the ones that hit a tram, and takes the
+safe direction that gets it closest to its stop.
+
+**Measured, not guessed.** [tests/benchmark.mjs](tests/benchmark.mjs) plays 30 shifts per
+difficulty with this AI and with a first, simple one ([src/ai/simple.js](src/ai/simple.js)).
+The simple one drives to the stop with the best `heat / distance` and ignores trams.
+Both get the same random orders and trams, and each shift stops after 10 minutes.
+
+| Difficulty | AI | Median score | Median shift | Crashes per minute | Lasted 10 min |
+|---|---|---:|---:|---:|---:|
+| Easy | simple | 148,660 | 600 s | 8.4 | 30 of 30 |
+| Easy | **planner** | **265,500** | 600 s | **0.6** | 30 of 30 |
+| Normal | simple | 81,440 | 418 s | 12.9 | 0 of 30 |
+| Normal | **planner** | **341,300** | **600 s** | **2.5** | **30 of 30** |
+| Hard | simple | 12,620 | 94 s | 12.3 | 0 of 30 |
+| Hard | **planner** | **87,400** | **198 s** | **1.3** | 0 of 30 |
+
+The AI plays on Hard, and its score is saved to the top ten as 🤖 AI (only its best
+one is listed), so you have something to beat.
 
 ---
 
-## How the code works
+## How it is built
 
-**The loop (`main.js`).** Every frame it does two things: `game.update(dt, ...)`
-to move the world forward by a small time step, then `render(...)` to draw it.
-This update then render split is how real games and live backend services both
-work.
+```
+index.html, style.css   the page
+src/
+  config.js     every number, text and map position (change the game here)
+  main.js       connects it all to the page: input, sound, screens, the game loop
+  render.js     draws the game (only reads it, never changes it)
+  game/         the rules, one file per part:
+                game.js (the Game object), player, trams, gulls, powerups, orders, effects
+  ai/           planner.js (the AI the game uses), simple.js (to compare against)
+backend/
+  main.py       the API: save a score, get the top ten, the fake score check
+  schema.sql    the scores table
+tests/          game, AI and backend tests, and the AI benchmark
+```
 
-**The state (`game.js`).** Everything is plain data: the player, the orders, the
-carried bags, the trams, the seagulls and the effects. Each frame the rules read
-that data and change it. Nothing else is allowed to.
+A few ideas hold it together:
 
-**The order lifecycle.** Every order moves through stages: waiting at a
-restaurant, then carried, then delivered, expired or stolen. That is a small
-state machine, and it is the same lifecycle a real delivery app manages.
+- **Update, then draw.** About 60 times a second, `main.js` calls `game.update(dt)`
+  to move the world forward by a small step of time, then `render()` to draw it.
+- **All state in one place.** Everything that is true right now (the scooter, the
+  orders, the trams, the score) is plain data in one `Game` object. Only the rules in
+  `src/game/` change it, so they can be tested without a browser.
+- **Every order has a lifecycle:** waiting at a restaurant, carried, then delivered,
+  given up on, or stolen by a seagull.
+- **The server does not trust the browser.** You cannot deliver more orders than the
+  game has created, so the API refuses any score that is impossible for the time
+  played. Details are in [backend/README.md](backend/README.md).
+- **The game works without the server.** If the API is down or slow, the game says
+  so and carries on.
 
-**Collision and feel.** Trams are box checks, pickups and drop offs are distance
-checks. The scooter eases toward the cursor instead of snapping, which is the
-one line that makes it feel good instead of stiff.
+---
+
+## Run it on your computer
+
+```bash
+git clone https://github.com/Agrinsadon/hangry-helsinki.git
+cd hangry-helsinki
+python3 -m http.server 8000
+```
+
+Then open http://localhost:8000. (The game uses JavaScript modules, so it has to come
+from a server. Opening `index.html` as a file does not work.) If the page ever stays
+dark, reload it: Python's built-in server sometimes drops a file.
+
+**The score server** is optional. Without it the game works the same, and says
+the scores are offline. You need Python 3.12+ and Postgres:
+
+```bash
+cd backend
+createdb hangry_helsinki
+psql -d hangry_helsinki -f schema.sql
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+uvicorn main:app --reload --port 8001
+```
+
+The game finds it on port 8001 by itself. It also serves the game, at http://localhost:8001.
+
+**The tests**
+
+```bash
+node --test "tests/*.test.mjs"            # game and AI (Node 22+, nothing to install)
+node tests/benchmark.mjs                  # the AI comparison table, about 15 seconds
+
+pip install -r backend/requirements-dev.txt
+python -m pytest tests                    # backend
+```
+
+The backend tests that need a database only run when you give them an **empty
+test database**, because they empty the table first:
+`createdb hangry_test`, then `TEST_DATABASE_URL=postgresql://localhost/hangry_test python -m pytest tests`.
+
+---
+
+## Put it online (Vercel + Neon)
+
+Vercel runs the game and the API together, and Neon (from Vercel's marketplace)
+is the Postgres database. Both have free plans. `pyproject.toml` already tells
+Vercel what to install and where the API is.
+
+1. **Push** the project to GitHub.
+2. **Create the project:** on [vercel.com](https://vercel.com) choose *Add New → Project*,
+   import the repository, and press *Deploy*. Leave the settings as they are.
+3. **Add the database:** in the project open the *Storage* tab, choose *Create Database*,
+   pick **Neon**, and connect it to the project. This gives the API its `DATABASE_URL`
+   automatically, so you never copy a password anywhere.
+4. **Create the table:** on the same page, *Open in Neon*, go to the *SQL Editor*,
+   paste everything from [backend/schema.sql](backend/schema.sql) and run it.
+5. **Redeploy:** in *Deployments*, open the menu of the latest one and choose *Redeploy*,
+   so the API sees the new database.
+
+Open your `.vercel.app` link, play a shift and save a score. It should show up in the
+🏆 Scoreboard, for everybody.
+
+**Bringing your local scores along (optional).** In Neon, press *Connect* and copy the
+connection string. It contains a password, so never commit it or put it in a file:
+
+```bash
+pg_dump --data-only --table=scores hangry_helsinki | psql "PASTE-THE-CONNECTION-STRING"
+```
 
 ---
 
 ## Ideas to extend it
 
-These are good next steps, roughly from easy to hard.
-
-- **More power ups.** Add an entry to `POWERUP_TYPES` in `src/config.js`, then its effect in `src/game.js`.
-- **An AI driver.** Let an algorithm play instead of you. Deciding which order to
-  grab next is a priority question (pick by heat left divided by distance), and
-  reaching it is routing. That is the matching and routing problem at the heart
-  of real delivery platforms, shown as something people can watch.
-
----
-
-## Why this exists
-
-This started as a portfolio piece. The game is the hook that makes someone stop
-and play. The leaderboard and the AI driver are where the real engineering lives:
-real time loops, state management, collision, databases, APIs and routing
-algorithms. Same project, three layers, each one worth talking about.
+- **More power ups:** add one to `POWERUP_TYPES` in `src/config.js`, and its effect in `src/game/`.
+- **A braver AI:** let it dash, and dodge seagulls.
+- **Several couriers:** give the AI two scooters and let it decide which one takes
+  which order. That is the matching problem real delivery companies solve all day.

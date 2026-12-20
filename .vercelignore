@@ -1,0 +1,8 @@
+# Files Vercel does not need to run the game online
+tests/
+.github/
+.qodo/
+backend/.venv/
+.venv/
+__pycache__/
+.pytest_cache/

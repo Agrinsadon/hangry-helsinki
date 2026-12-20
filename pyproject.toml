@@ -1,0 +1,19 @@
+# pyproject.toml
+# Settings for putting the project online on Vercel (see "Put it online" in README.md).
+# Vercel reads this file to know which Python packages to install, and where the
+# FastAPI app is. On your own computer you can ignore it.
+
+[project]
+name = "hangry-helsinki"
+version = "1.0.0"
+requires-python = ">=3.12"
+
+# The same packages as backend/requirements.txt (tests/test_backend.py checks they match)
+dependencies = [
+  "fastapi==0.168.3",
+  "uvicorn==0.58.0",
+  "psycopg[binary]==3.3.10",
+]
+
+[tool.vercel]
+entrypoint = "backend.main:app"   # the variable 'app' in backend/main.py

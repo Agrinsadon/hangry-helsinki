@@ -14,13 +14,16 @@ html, body {
 .head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
 h1 { font-size: 20px; margin: 0; letter-spacing: .3px; }
 .tag { color: var(--muted); font-size: 13px; }
+/* the negative margins keep the header as low as before */
+.boardbtn { order: 2; margin: -6px 0 -6px auto; align-self: center; font-size: 13px; padding: 7px 12px; }
 
-.stagewrap { position: relative; border-radius: 16px; overflow: hidden; border: 1px solid var(--line); box-shadow: 0 10px 40px rgba(0,0,0,.4); }
+/* never taller than the window: the canvas is 3 wide by 2 high */
+.stagewrap { position: relative; margin: 0 auto; max-width: calc((100vh - 70px) * 1.5); max-width: calc((100dvh - 70px) * 1.5); -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; border-radius: 16px; overflow: hidden; border: 1px solid var(--line); box-shadow: 0 10px 40px rgba(0,0,0,.4); }
 canvas { width: 100%; height: auto; display: block; touch-action: none; background: #0a0f17; }
 
 /* heads up display sits on top of the canvas */
 .hud { position: absolute; inset: 0; pointer-events: none; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
-.hudrow { display: flex; align-items: center; gap: 12px; }
+.hudrow { display: flex; align-items: center; gap: 12px; padding-right: 92px; white-space: nowrap; }   /* room for the sound button */
 .score { font-size: 30px; font-weight: 800; line-height: 1; text-shadow: 0 2px 10px rgba(0,0,0,.5); }
 .score small { font-size: 13px; color: var(--muted); font-weight: 600; }
 .combo { font-size: 15px; font-weight: 800; color: var(--amber); opacity: 0; transition: opacity .2s; }
@@ -49,7 +52,10 @@ canvas { width: 100%; height: auto; display: block; touch-action: none; backgrou
 .status { color: var(--amber); font-size: 13px; max-width: 380px; min-height: 18px; margin-bottom: 10px; }
 .top { list-style: none; margin: 0 0 14px; padding: 0; width: 300px; max-width: 100%; font-size: 14px; }
 .top:empty { display: none; }
-.top li { display: flex; gap: 8px; padding: 3px 10px; border-radius: 7px; text-align: left; }
+/* the score board always has room for ten rows, so the buttons do not jump around */
+#boardOver .status { margin: 12px 0 6px; }
+#boardList { display: block; min-height: 240px; }
+.top li { display: flex; align-items: baseline; gap: 8px; padding: 3px 10px; border-radius: 7px; text-align: left; }
 .top li span:first-child { width: 24px; color: var(--muted); }
 .top li span:nth-child(2) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .top li span:last-child { font-weight: 700; }
@@ -57,11 +63,52 @@ canvas { width: 100%; height: auto; display: block; touch-action: none; backgrou
 .top li.me span { color: inherit; }
 .hint { color: var(--muted); font-size: 12px; margin-top: 12px; }
 
-button { font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; border: 1px solid var(--line); background: #141d2a; color: var(--ink); padding: 11px 18px; border-radius: 12px; }
+button { font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; border: 1px solid var(--line); background: #141d2a; color: var(--ink); padding: 11px 18px; border-radius: 12px; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 button.primary { background: var(--cyan); color: #042027; border-color: transparent; }
 button:active { transform: translateY(1px); }
 
 .sound { position: absolute; top: 12px; right: 14px; background: rgba(10,15,23,.6); border: 1px solid var(--line); color: var(--muted); font-size: 12px; font-weight: 600; padding: 6px 10px; border-radius: 9px; }
+.sound.stop { top: auto; bottom: 14px; color: var(--cyan); }   /* bottom right, during a game */
+.more { margin-top: 10px; }
+
+/* dash button for touch screens, below the map */
+.dash { display: none; width: 100%; margin-top: 12px; padding: 22px; font-size: 18px; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.touch .dash { display: block; }
+
+/* small screens: a compact HUD, and menus that use the whole screen */
+@media (max-width: 600px), (max-height: 500px) {
+  .hud { padding: 8px 10px; }
+  .hudrow { gap: 8px; padding-right: 42px; }
+  .score { font-size: 20px; }
+  .score small, .combo { font-size: 12px; }
+  .pat { width: 84px; }
+  .pat .l { font-size: 8px; }
+  .slot, .power { width: 28px; height: 28px; font-size: 14px; }
+  .power span { font-size: 12px; }
+  .sound { top: 6px; right: 8px; padding: 6px 8px; }
+  .sound span { display: none; }
+  .sound.stop { bottom: 8px; }
+  .over { position: fixed; z-index: 1; }
+  .tag { order: 3; flex-basis: 100%; }   /* the button stays up next to the title */
+  .boardbtn { position: relative; z-index: 2; }   /* above the menus, which cover the whole screen here */
+}
+/* very narrow phones: a big score needs the room */
+@media (max-width: 360px) {
+  .score small { display: none; }
+  h1 { font-size: 17px; }                                    /* so "Scoreboard" still fits beside it */
+  .boardbtn { font-size: 12px; padding: 6px 10px; }
+}
+/* phone held sideways: only the map, with the dash button next to it */
+@media (max-height: 500px) and (orientation: landscape) {
+  .foot, h1, .tag { display: none; }
+  /* only the top ten button is left of the header: an icon in the top right corner */
+  .head { position: fixed; z-index: 2; top: 8px; right: max(12px, env(safe-area-inset-right)); margin: 0; }   /* above the menus */
+  .boardbtn span { display: none; }
+  .wrap { max-width: none; padding: 8px max(16px, env(safe-area-inset-right)) 8px max(8px, env(safe-area-inset-left)); }
+  .stagewrap { max-width: calc((100vh - 18px) * 1.5); max-width: calc((100dvh - 18px) * 1.5); }
+  .touch .stagewrap { margin-left: 0; }
+  .dash { position: fixed; right: max(12px, env(safe-area-inset-right)); bottom: 16px; width: 92px; height: 92px; margin: 0; padding: 0; border-radius: 50%; font-size: 15px; }
+}
 
 .hide { display: none !important; }
 .foot { color: var(--muted); font-size: 12.5px; margin-top: 12px; line-height: 1.55; }

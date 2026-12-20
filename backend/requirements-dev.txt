@@ -1,0 +1,5 @@
+# Only needed to run the tests (python -m pytest tests).
+# Everything the server itself needs is in requirements.txt.
+-r requirements.txt
+pytest==9.2.0
+httpx2==2.18.1   # lets pytest call the API without starting a server
